@@ -1,0 +1,238 @@
+<html><head><base href="https://ai-image-generator.example.com/"><title>Interactive Quiz App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  header {
+    background-color: rgba(0, 0, 0, 0.5);
+    width: 100%;
+    padding: 1rem;
+    text-align: center;
+    position: fixed;
+    top: 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+  }
+  main {
+    max-width: 600px;
+    width: 90%;
+    padding: 2rem;
+    box-sizing: border-box;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    margin-top: 80px; /* Space for header */
+  }
+  #question-number {
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    color: #bbb;
+  }
+  #question {
+    font-size: 1.5rem;
+    margin-bottom: 25px;
+  }
+  .option {
+    background-color: #333;
+    color: #fff;
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+    text-align: left;
+    font-size: 1.1rem;
+    border: 2px solid transparent;
+  }
+  .option:hover:not(.disabled) {
+    background-color: #555;
+    transform: translateY(-2px);
+  }
+  .option.correct {
+    background-color: #4CAF50; /* Green */
+    border-color: #4CAF50;
+  }
+  .option.incorrect {
+    background-color: #f44336; /* Red */
+    border-color: #f44336;
+  }
+  .option.disabled {
+    cursor: default;
+  }
+  button {
+    background-color: #007bff;
+    border: none;
+    color: white;
+    padding: 12px 24px;
+    margin-top: 20px;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 1rem;
+    transition: background-color 0.3s;
+    width: 100%;
+  }
+  button:hover {
+    background-color: #0056b3;
+  }
+  #results-container p {
+    font-size: 1.5rem;
+    margin: 20px 0;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Interactive Quiz App</h1>
+  </header>
+  <main>
+    <div id="quiz-container">
+        <div id="question-number">Question 1 of X</div>
+        <h2 id="question">Loading...</h2>
+        <div id="options-container">
+            <!-- Options injected here -->
+        </div>
+        <button id="next-btn" style="display:none;">Next Question</button>
+    </div>
+    <div id="results-container" style="display:none;">
+        <h2>Quiz Finished!</h2>
+        <p id="score-text"></p>
+        <button id="restart-btn">Restart Quiz</button>
+    </div>
+  </main>
+
+  <script>
+    const quizData = [
+      {
+        question: "What is the largest planet in our solar system?",
+        options: ["Mars", "Jupiter", "Earth", "Saturn"],
+        answer: "Jupiter",
+      },
+      {
+        question: "Which element has the chemical symbol 'O'?",
+        options: ["Gold", "Oxygen", "Iron", "Osmium"],
+        answer: "Oxygen",
+      },
+      {
+        question: "How many continents are there?",
+        options: ["Five", "Six", "Seven", "Eight"],
+        answer: "Seven",
+      },
+      {
+        question: "What is 7 multiplied by 8?",
+        options: ["54", "56", "64", "49"],
+        answer: "56",
+      },
+      {
+        question: "In what year did the first man land on the moon?",
+        options: ["1965", "1969", "1971", "1975"],
+        answer: "1969",
+      }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const questionEl = document.getElementById('question');
+    const optionsContainer = document.getElementById('options-container');
+    const nextBtn = document.getElementById('next-btn');
+    const quizContainer = document.getElementById('quiz-container');
+    const resultsContainer = document.getElementById('results-container');
+    const scoreText = document.getElementById('score-text');
+    const restartBtn = document.getElementById('restart-btn');
+    const questionNumberEl = document.getElementById('question-number');
+
+    nextBtn.addEventListener('click', () => {
+        if (answered) {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+    });
+
+    restartBtn.addEventListener('click', startQuiz);
+
+    function startQuiz() {
+      currentQuestionIndex = 0;
+      score = 0;
+      answered = false;
+      
+      quizContainer.style.display = 'block';
+      resultsContainer.style.display = 'none';
+      nextBtn.style.display = 'none';
+      
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const currentQ = quizData[currentQuestionIndex];
+      answered = false;
+      nextBtn.style.display = 'none';
+      optionsContainer.innerHTML = '';
+      
+      questionNumberEl.textContent = `Question ${currentQuestionIndex + 1} of ${quizData.length}`;
+      questionEl.textContent = currentQ.question;
+
+      currentQ.options.forEach(option => {
+        const optionEl = document.createElement('div');
+        optionEl.classList.add('option');
+        optionEl.textContent = option;
+        optionEl.addEventListener('click', () => selectOption(optionEl, option, currentQ.answer));
+        optionsContainer.appendChild(optionEl);
+      });
+    }
+
+    function selectOption(selectedElement, selectedAnswer, correctAnswer) {
+      if (answered) return; // Prevent multiple clicks
+      
+      answered = true;
+      nextBtn.style.display = 'block';
+
+      // Disable all options
+      Array.from(optionsContainer.children).forEach(option => {
+        option.classList.add('disabled');
+      });
+
+      // Check and provide feedback
+      if (selectedAnswer === correctAnswer) {
+        selectedElement.classList.add('correct');
+        score++;
+      } else {
+        selectedElement.classList.add('incorrect');
+        // Highlight the correct answer
+        Array.from(optionsContainer.children).forEach(option => {
+            if (option.textContent === correctAnswer) {
+                option.classList.add('correct');
+            }
+        });
+      }
+    }
+
+    function showResults() {
+      quizContainer.style.display = 'none';
+      resultsContainer.style.display = 'block';
+      scoreText.textContent = `You scored ${score} out of ${quizData.length}!`;
+    }
+
+    // Initialize the quiz
+    startQuiz();
+  </script>
+</body>
+</html>
